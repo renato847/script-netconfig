@@ -3,7 +3,7 @@
 # Autor: Renato / script-netconfig
 set -Eeuo pipefail
 
-VERSION="1.0.0"
+VERSION="1.1.0"
 NETPLAN_DIR="/etc/netplan"
 SYSCTL_FILE="/etc/sysctl.d/99-tailscale-router.conf"
 BACKUP_DIR="/root/netconfig-backup-$(date +%Y%m%d-%H%M%S)"
@@ -33,18 +33,30 @@ echo "======================================================"
 echo " CONFIGURAÇÃO DE REDE DA LOJA - v${VERSION}"
 echo " Sempre configura DUAS redes /26 para acesso Tailscale"
 echo "======================================================"
-echo
-echo "Interfaces encontradas:"
-ip -o link show | awk -F': ' '$2 != "lo" {print " - " $2}'
-echo
-read -rp "Nome da placa USB ligada à rede da loja (ex.: enx00e04c680508): " IFACE
-[[ -n "$IFACE" ]] || die "Interface não informada."
-ip link show "$IFACE" >/dev/null 2>&1 || die "Interface '$IFACE' não existe."
-
 DEFAULT_IF="$(ip -4 route show default | awk 'NR==1 {for(i=1;i<=NF;i++) if($i=="dev"){print $(i+1); exit}}')"
+
+echo
+echo "Selecione a interface USB ligada à rede da loja:"
+mapfile -t IFACES < <(ip -o link show | awk -F': ' '$2 != "lo" {sub(/@.*/, "", $2); print $2}')
+((${#IFACES[@]} > 0)) || die "Nenhuma interface de rede encontrada."
+for i in "${!IFACES[@]}"; do
+  NUM=$((i + 1))
+  if [[ "${IFACES[$i]}" == "$DEFAULT_IF" ]]; then
+    printf "  %d) %s  [INTERNET - NÃO SELECIONE]\n" "$NUM" "${IFACES[$i]}"
+  else
+    printf "  %d) %s\n" "$NUM" "${IFACES[$i]}"
+  fi
+done
+echo
+read -rp "Digite o número da interface da loja: " IFACE_NUM
+[[ "$IFACE_NUM" =~ ^[0-9]+$ ]] || die "Opção inválida. Digite o número mostrado no menu."
+(( IFACE_NUM >= 1 && IFACE_NUM <= ${#IFACES[@]} )) || die "Número fora da lista."
+IFACE="${IFACES[$((IFACE_NUM - 1))]}"
+
 if [[ "$IFACE" == "$DEFAULT_IF" ]]; then
-  die "A interface escolhida ($IFACE) é a interface da rota padrão/internet. Escolha a placa USB da loja."
+  die "Essa é a interface da internet/SSH. Execute novamente e escolha a placa USB da loja."
 fi
+echo "Interface selecionada: $IFACE"
 
 read -rp "IP fixo desta máquina na primeira rede (ex.: 10.102.205.84): " HOST_IP
 [[ -n "$HOST_IP" ]] || die "IP não informado."
