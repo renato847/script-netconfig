@@ -3,7 +3,7 @@
 # Autor: Renato / script-netconfig
 set -Eeuo pipefail
 
-VERSION="1.1.0"
+VERSION="1.1.1"
 NETPLAN_DIR="/etc/netplan"
 SYSCTL_FILE="/etc/sysctl.d/99-tailscale-router.conf"
 BACKUP_DIR="/root/netconfig-backup-$(date +%Y%m%d-%H%M%S)"
@@ -79,15 +79,15 @@ IFS='.' read -r A B C D <<< "$HOST_IP"
 DEFAULT_SECOND="${A}.${B}.${C}.192/26"
 DEFAULT_NH="${A}.${B}.${C}.126"
 
+# Padrão fixo das lojas: segunda rede .192/26 e próximo salto .126.
+# Esses valores são calculados automaticamente a partir do IP informado.
+SECOND_CIDR="$DEFAULT_SECOND"
+NEXT_HOP="$DEFAULT_NH"
+
 echo
-echo "Padrões sugeridos para a segunda rede:"
-echo "  Segunda rede: $DEFAULT_SECOND"
-echo "  Próximo salto/roteador: $DEFAULT_NH"
-echo "Se esta loja usar valores diferentes, informe os corretos."
-read -rp "CIDR da segunda rede [${DEFAULT_SECOND}]: " SECOND_CIDR
-SECOND_CIDR="${SECOND_CIDR:-$DEFAULT_SECOND}"
-read -rp "IP do roteador que encaminha para a segunda rede [${DEFAULT_NH}]: " NEXT_HOP
-NEXT_HOP="${NEXT_HOP:-$DEFAULT_NH}"
+echo "Segunda rede e gateway definidos automaticamente:"
+echo "  Segunda rede : $SECOND_CIDR"
+echo "  Próximo salto: $NEXT_HOP"
 
 python3 - "$PRIMARY_CIDR" "$SECOND_CIDR" "$NEXT_HOP" "$HOST_IP" <<'PY'
 import ipaddress, sys
@@ -119,8 +119,9 @@ echo "  Segunda rede      : $SECOND_CIDR"
 echo "  Rota via          : $NEXT_HOP"
 echo "  Internet          : preservada pela interface $DEFAULT_IF"
 echo
-read -rp "Digite SIM para aplicar as configurações: " CONFIRM
-[[ "$CONFIRM" == "SIM" ]] || die "Operação cancelada sem alterações."
+read -rp "Confirma as configurações? [s/N]: " CONFIRM
+CONFIRM="${CONFIRM,,}"
+[[ "$CONFIRM" == "s" || "$CONFIRM" == "sim" || "$CONFIRM" == "y" || "$CONFIRM" == "yes" ]] || die "Operação cancelada sem alterações."
 
 mkdir -p "$BACKUP_DIR"
 cp -a "$NETPLAN_DIR" "$BACKUP_DIR/netplan"
@@ -166,8 +167,9 @@ fi
 
 echo
 yellow "A próxima etapa pode interromper temporariamente o SSH se houver erro na rede."
-read -rp "Digite APLICAR para aplicar o Netplan com teste/rollback automático: " APPLY
-[[ "$APPLY" == "APLICAR" ]] || die "Alterações gravadas em Netplan, mas não aplicadas. Backup: $BACKUP_DIR"
+read -rp "Confirma aplicar o Netplan com teste/rollback automático? [s/N]: " APPLY
+APPLY="${APPLY,,}"
+[[ "$APPLY" == "s" || "$APPLY" == "sim" || "$APPLY" == "y" || "$APPLY" == "yes" ]] || die "Alterações gravadas em Netplan, mas não aplicadas. Backup: $BACKUP_DIR"
 
 if netplan try --timeout 60; then
   green "Netplan aplicado e confirmado."
