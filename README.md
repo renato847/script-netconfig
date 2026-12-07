@@ -17,12 +17,11 @@ Informe:
 
 1. **Interface USB** ligada à rede da loja (ex.: `enx00e04c680508`).
 2. **IP fixo do Ubuntu** nessa rede (ex.: `10.102.205.84`). O script usa máscara `/26`.
-3. **CIDR da segunda rede** (ex.: `10.102.205.192/26`).
-4. **Próximo salto** que encaminha para a segunda rede (ex.: `10.102.205.126`).
+3. A segunda rede e o próximo salto são calculados automaticamente: rede terminada em `.192/26` e roteador terminado em `.126`.
 
-Confira o resumo e digite `SIM`. Depois, digite `APLICAR` para executar o Netplan com teste e rollback automático.
+Confira o resumo e confirme com `s`, `sim`, `SIM` ou `yes` (não diferencia maiúsculas de minúsculas). A segunda confirmação do Netplan aceita as mesmas respostas.
 
-> O script sugere a segunda rede terminada em `.192/26` e o próximo salto terminado em `.126`. Confirme os dados reais da loja antes de aceitar. Não use os valores sugeridos se a topologia for diferente.
+> Padrão adotado: o script calcula a segunda rede terminada em `.192/26` e o próximo salto terminado em `.126` a partir do IP informado. Use este padrão somente nas lojas em que essa topologia esteja correta.
 
 ## Depois de configurar
 
