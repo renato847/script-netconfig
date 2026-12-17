@@ -28,7 +28,7 @@ echo "Interface principal protegida (internet): ${DEFAULT_IF:-nao identificada}"
 echo
 echo "Selecione a interface USB ligada a rede da loja:"
 mapfile -t IFACES < <(ip -o link show | awk -F': ' '$2 != "lo" {sub(/@.*/, "", $2); print $2}' | grep -Ev '^(tailscale|docker|br-|veth|virbr|tun|tap|wg)' || true)
-(('${#IFACES[@]} > 0)) || die "Nenhuma interface de rede encontrada."
+(( ${#IFACES[@]} > 0 )) || die "Nenhuma interface de rede encontrada."
 for i in "${!IFACES[@]}"; do
   n=$((i+1))
   if [[ "${IFACES[$i]}" == "$DEFAULT_IF" ]]; then
